@@ -1620,6 +1620,14 @@ std::vector<recomp::mods::ModLoadErrorDetails> recomp::mods::ModContext::load_mo
         if (mod.is_for_game(mod_game_index) && (enabled_mods.contains(mod.manifest.mod_id) || auto_enabled_mods.contains(mod.manifest.mod_id))) {
             // Only load gamemode mods if the current gamemode matches the mod id.
             if (!mod.manifest.custom_gamemode || game_mode_id == mod.manifest.mod_id) {
+#if IOS
+                // iOS does not allow live recompilation. Give an error if it has code or native libraries.
+                if (std::find(mod.content_types.begin(), mod.content_types.end(), code_content_type_id) != mod.content_types.end()
+                    || !mod.manifest.native_libraries.empty()) {
+                    ret.emplace_back(mod.manifest.mod_id, ModLoadError::FailedToLoadCode, "Code mods are not supported on iOS");
+                    continue;
+                }
+#endif
                 active_mods.push_back(mod_index);
                 loaded_mods_by_id.emplace(mod.manifest.mod_id, mod_index);
 
